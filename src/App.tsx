@@ -11,7 +11,7 @@ import {
   SpeedtestWidget,
   HistoryLog
 } from './components/widgets';
-import { ActionButton, UnsupportedFeature } from './components/ui';
+import { ActionButton } from './components/ui';
 import { LoginModal, TrafficHistoryModal, WifiSettingsModal, CreateVmModal } from './components/modals';
 import { TvPage, PhonePage, FilesPage, VmsPage, AnalyticsPage, SettingsPage, NetworkPage } from './pages';
 import { usePolling } from './hooks/usePolling';
@@ -488,16 +488,12 @@ const App: React.FC = () => {
 
           {/* Column 3 - VMs & Fichiers */}
           <div className="flex flex-col gap-6">
+            {supportsVm() && !vmError && (
             <Card
               title={hasLimitedVmSupport() ? t('dashboard.vmsTitleMax', { max: getMaxVms() }) : t('dashboard.vmsTitle')}
-              actions={supportsVm() && hasDisk && !vmError ? <ActionButton label={t('common.create')} icon={Plus} onClick={() => setIsCreateVmModalOpen(true)} /> : undefined}
+              actions={hasDisk ? <ActionButton label={t('common.create')} icon={Plus} onClick={() => setIsCreateVmModalOpen(true)} /> : undefined}
             >
-              {!supportsVm() ? (
-                <UnsupportedFeature
-                  feature={t('dashboard.vmsFeatureName')}
-                  featureType="vm"
-                />
-              ) : !hasDisk ? (
+              {!hasDisk ? (
                 <div className="text-center py-8">
                   <Server size={32} className="mx-auto text-gray-600 mb-2" />
                   <p className="text-gray-500 text-sm">{t('dashboard.noDisk')}</p>
@@ -507,14 +503,6 @@ const App: React.FC = () => {
                 </div>
               ) : vmLoading ? (
                 <div className="text-center text-gray-500 py-4">{t('common.loading')}</div>
-              ) : vmError ? (
-                <div className="text-center py-8">
-                  <Server size={32} className="mx-auto text-gray-600 mb-2" />
-                  <p className="text-gray-500 text-sm">{t('dashboard.vmsUnavailable')}</p>
-                  <p className="text-gray-600 text-xs mt-1">
-                    {t('dashboard.vmsUnsupportedHint')}
-                  </p>
-                </div>
               ) : vms.length > 0 ? (
                 <VmPanel vms={vms} onToggle={handleVmToggle} />
               ) : (
@@ -527,6 +515,7 @@ const App: React.FC = () => {
                 </div>
               )}
             </Card>
+            )}
 
             <Card
               title={t('dashboard.downloadsTitle')}
