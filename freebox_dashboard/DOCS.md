@@ -7,7 +7,7 @@ Multilingual (**FR / IT / EN**) dashboard for **Freebox** and **iliadbox** with 
 1. In Home Assistant, go to **Settings → Add-ons → Add-on Store → ⋮ → Repositories**.
 2. Add this repository URL:
    ```
-   https://github.com/joinwind/FreeboxOS-Ultra-Dashboard
+   https://github.com/joinwind/Freebox-Dashboard
    ```
    *(Make sure Home Assistant fetches the `ha-addon` branch — or install via the repository's default branch if merged.)*
 3. Install **FreeboxOS Ultra Dashboard** and start the add-on.
