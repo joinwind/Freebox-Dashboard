@@ -1,0 +1,6 @@
+configuration:
+  freebox_host:
+    name: Host Freebox / iliadbox
+    description: Hostname o indirizzo IP locale della tua Freebox o iliadbox (es. mafreebox.freebox.fr oppure 192.168.1.254).
+network:
+  3000/tcp: Porta opzionale per l'interfaccia web diretta (Ingress è attivo di default).

@@ -1,0 +1,24 @@
+name: "FreeboxOS Ultra Dashboard"
+version: "1.0.5-beta"
+slug: "freebox_dashboard"
+description: "Multilingual (FR/IT/EN) dashboard for Freebox & iliadbox with real-time monitoring, Wi-Fi, LAN, VM, downloads and more."
+url: "https://github.com/joinwind/FreeboxOS-Ultra-Dashboard/tree/ha-addon"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+image: "ghcr.io/joinwind/freeboxos-ultra-dashboard-addon"
+ingress: true
+ingress_port: 3000
+panel_icon: "mdi:router-network"
+panel_title: "Freebox"
+ports:
+  3000/tcp: 3000
+ports_description:
+  3000/tcp: "Web interface (optional, Ingress is enabled)"
+options:
+  freebox_host: "mafreebox.freebox.fr"
+schema:
+  freebox_host: str

@@ -1,4 +1,5 @@
 import { getLocale, useTranslation, t as tGlobal } from '../i18n';
+import { getBasePath } from '../utils/basePath';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Folder,
@@ -943,8 +944,8 @@ export const FilesPage: React.FC<FilesPageProps> = ({ onBack, initialTab, initia
     setBrowserLoading(true);
     try {
       const url = (path === '/' || path === '')
-        ? '/api/fs/list'
-        : `/api/fs/list?path=${encodeURIComponent(path)}`;
+        ? `${getBasePath()}/api/fs/list`
+        : `${getBasePath()}/api/fs/list?path=${encodeURIComponent(path)}`;
       const response = await fetch(url);
       const data = await response.json();
       if (data.success && data.result) {

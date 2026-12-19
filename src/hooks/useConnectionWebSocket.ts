@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { useConnectionStore } from '../stores/connectionStore';
 import { useSystemStore } from '../stores/systemStore';
 import { getLocale } from '../i18n';
+import { getBasePath } from '../utils/basePath';
 import type { ConnectionStatus } from '../types/api';
 
 interface SystemStatusData {
@@ -68,9 +69,9 @@ export function useConnectionWebSocket(options: UseConnectionWebSocketOptions = 
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
     if (wsRef.current?.readyState === WebSocket.CONNECTING) return;
 
-    // Build WebSocket URL based on current location
+    // Build WebSocket URL based on current location (supports HA Ingress base path)
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/connection`;
+    const wsUrl = `${protocol}//${window.location.host}${getBasePath()}/ws/connection`;
 
     console.log('[WS Client] Connecting to:', wsUrl);
     const ws = new WebSocket(wsUrl);

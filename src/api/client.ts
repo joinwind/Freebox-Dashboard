@@ -1,6 +1,7 @@
 import type { ApiResponse } from '../types/api';
 import { useAuthStore } from '../stores/authStore';
 import { PERMISSION_LABELS } from '../utils/permissions';
+import { getBasePath } from '../utils/basePath';
 
 // Extended response type for Freebox API errors
 interface FreeboxErrorResponse {
@@ -13,7 +14,7 @@ interface FreeboxErrorResponse {
 class ApiClient {
   private baseUrl: string;
 
-  constructor(baseUrl = '') {
+  constructor(baseUrl = getBasePath()) {
     this.baseUrl = baseUrl;
   }
 

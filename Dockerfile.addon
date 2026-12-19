@@ -1,0 +1,40 @@
+# ===========================================
+# FreeboxOS Ultra Dashboard - Home Assistant Add-on
+# Multi-stage build for HA OS / Supervised (amd64 & arm64)
+# ===========================================
+
+FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+ARG VITE_LOGO_DEV_TOKEN
+ENV VITE_LOGO_DEV_TOKEN=$VITE_LOGO_DEV_TOKEN
+RUN npm run build
+
+FROM --platform=$BUILDPLATFORM node:20-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+
+FROM node:20-alpine AS addon
+WORKDIR /app
+
+COPY package*.json ./
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/dist-server ./dist-server
+COPY freebox_dashboard/run.sh /run.sh
+RUN chmod a+x /run.sh
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV FREEBOX_TOKEN_FILE=/data/freebox_token.json
+ENV FREEBOX_HOST=mafreebox.freebox.fr
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${PORT}/api/health || exit 1
+
+EXPOSE 3000
+
+CMD ["/run.sh"]
