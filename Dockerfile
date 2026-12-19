@@ -9,7 +9,7 @@
 # multi-arch "You installed esbuild for another platform" crash on ARM64
 # hosts (Freebox Ultra VM, Raspberry Pi, Apple Silicon) that hit issue #69
 # after #63.
-FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ RUN npm run build
 # Stage 2: Install production dependencies on native platform
 # (QEMU crashes running npm under arm64 emulation — --ignore-scripts keeps
 # node_modules pure-JS so it's safe to copy across architectures)
-FROM --platform=$BUILDPLATFORM node:20-alpine AS deps
+FROM --platform=$BUILDPLATFORM node:24-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
@@ -38,7 +38,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean -
 # Stage 3: Production image (target platform)
 # Runs plain Node on a pre-bundled JS entrypoint — no TypeScript, no tsx,
 # no native esbuild binary required at runtime.
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # Security: Create non-root user
 RUN addgroup -g 1001 -S nodejs && \
