@@ -1,5 +1,5 @@
 name: "Freebox-Dashboard"
-version: "1.0.8-beta"
+version: "1.0.9-beta"
 slug: "freebox_dashboard"
 description: "Multilingual (FR/IT/EN) dashboard for Freebox & iliadbox with real-time monitoring, Wi-Fi, LAN, VM, downloads and more."
 url: "https://github.com/joinwind/Freebox-Dashboard/tree/ha-addon"

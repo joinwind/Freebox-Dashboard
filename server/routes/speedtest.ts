@@ -43,11 +43,23 @@ function parsePingOutput(output: string, times?: number[]): { avg: number; mdev:
 
       const rttMatch = output.match(/rtt min\/avg\/max\/mdev = ([\d.]+)\/([\d.]+)\/([\d.]+)\/([\d.]+)/);
       const macMatch = output.match(/round-trip min\/avg\/max\/stddev = ([\d.]+)\/([\d.]+)\/([\d.]+)\/([\d.]+)/);
+      const busyboxMatch = output.match(/round-trip min\/avg\/max = ([\d.]+)\/([\d.]+)\/([\d.]+)/);
 
       const match = rttMatch || macMatch;
       if (match) {
         avg = parseFloat(match[2]);
         mdev = parseFloat(match[4]);
+      } else if (busyboxMatch) {
+        // Alpine BusyBox ping omits mdev/stddev — compute jitter from individual time= samples
+        avg = parseFloat(busyboxMatch[2]);
+        const timeMatches = [...output.matchAll(/time=([\d.]+)\s*ms/g)]
+          .map(m => parseFloat(m[1]))
+          .filter(v => !Number.isNaN(v));
+        if (timeMatches.length > 1) {
+          const mean = timeMatches.reduce((a, b) => a + b, 0) / timeMatches.length;
+          const variance = timeMatches.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / timeMatches.length;
+          mdev = Math.sqrt(variance);
+        }
       } else {
         loss = loss === 0 && !output.includes('time=') ? 100 : loss;
       }
