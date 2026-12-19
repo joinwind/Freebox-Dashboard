@@ -19,7 +19,7 @@
 
 ---
 
-![Main Dashboard](img-capture/02.png)
+![Freebox-Dashboard running inside Home Assistant](img-capture/ha-dashboard.png)
 
 ## Acknowledgements
 
