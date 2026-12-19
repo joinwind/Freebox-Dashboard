@@ -11,7 +11,7 @@ Multilingual (**FR / IT / EN**) dashboard for **Freebox** and **iliadbox** with 
    ```
    *(Make sure Home Assistant fetches the `ha-addon` branch — or install via the repository's default branch if merged.)*
 3. Install **FreeboxOS Ultra Dashboard** and start the add-on.
-4. Open it from the Home Assistant sidebar (**Freebox**) via **Ingress**, or on port `3000`.
+4. On the add-on **Info** page, enable **Show in sidebar** (*Mostra nella barra laterale*) so **Freebox** appears in the left menu of Home Assistant (via Ingress). You can also access it directly on port `3000`.
 
 ## Configuration
 

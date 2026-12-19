@@ -12,8 +12,10 @@ init: false
 image: "ghcr.io/joinwind/freeboxos-ultra-dashboard-addon"
 ingress: true
 ingress_port: 3000
+ingress_entry: "/"
 panel_icon: "mdi:router-network"
 panel_title: "Freebox"
+panel_admin: false
 ports:
   3000/tcp: 3000
 ports_description:
