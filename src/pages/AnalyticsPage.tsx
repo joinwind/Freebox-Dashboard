@@ -13,7 +13,8 @@ import {
   Server,
   ChevronLeft,
   BarChart2,
-  AlertTriangle
+  AlertTriangle,
+  ExternalLink
 } from 'lucide-react';
 import {
   AreaChart,
@@ -33,6 +34,8 @@ import {
   Cell
 } from 'recharts';
 import { useConnectionStore } from '../stores/connectionStore';
+import { useAuthStore } from '../stores/authStore';
+import { getFreeboxSettingsUrl } from '../utils/permissions';
 import { useSystemStore } from '../stores/systemStore';
 import { useWifiStore } from '../stores/wifiStore';
 import { useLanStore } from '../stores/lanStore';
@@ -63,6 +66,7 @@ interface AnalyticsPageProps {
 
 export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ onBack }) => {
   const { t } = useTranslation();
+  const { freeboxUrl } = useAuthStore();
   const { status, history, extendedHistory, temperatureHistory, rrdPermissionDenied, fetchExtendedHistory, fetchTemperatureHistory } = useConnectionStore();
   const { info, temperatureHistory: systemTempHistory } = useSystemStore();
   const { networks } = useWifiStore();
@@ -422,7 +426,16 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ onBack }) => {
                   {t('pages.analytics.permDesc')}
                 </p>
                 <p className="text-gray-500 text-xs mt-2">
-                  {t('pages.analytics.permPath')}
+                  {t('pages.analytics.permPath')}{' '}
+                  <a
+                    href={getFreeboxSettingsUrl(freeboxUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-orange-300 hover:text-orange-200 underline ml-1"
+                  >
+                    {t('common.openSettings')}
+                    <ExternalLink size={12} />
+                  </a>
                 </p>
               </div>
             </div>
