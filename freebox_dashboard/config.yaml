@@ -1,4 +1,4 @@
-name: "FreeboxOS Ultra Dashboard"
+name: "Freebox-Dashboard"
 version: "1.0.5-beta"
 slug: "freebox_dashboard"
 description: "Multilingual (FR/IT/EN) dashboard for Freebox & iliadbox with real-time monitoring, Wi-Fi, LAN, VM, downloads and more."
@@ -14,7 +14,7 @@ ingress: true
 ingress_port: 3000
 ingress_entry: "/"
 panel_icon: "mdi:router-network"
-panel_title: "Freebox"
+panel_title: "Freebox-Dashboard"
 panel_admin: false
 ports:
   3000/tcp: 3000

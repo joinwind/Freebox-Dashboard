@@ -1,4 +1,4 @@
-# FreeboxOS Ultra Dashboard (Home Assistant Add-on)
+# Freebox-Dashboard (Home Assistant Add-on)
 
 Multilingual (**FR / IT / EN**) dashboard for **Freebox** and **iliadbox** with real-time monitoring, Wi-Fi management, LAN devices, downloads, VMs, and more.
 
