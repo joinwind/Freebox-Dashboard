@@ -17,6 +17,7 @@ export interface FreeboxCapabilities {
   // Feature flags
   wifi6ghz: boolean;        // WiFi 6E/7 (6GHz band) support - Ultra (tri-band) & Delta (WiFi 6E) have 6GHz, Pop & Revolution do NOT
   wifi7: boolean;           // WiFi 7 support - Ultra (tri-band) & Pop (bi-band 2.4+5GHz only)
+  tvSupport: boolean;       // TV / PVR support (Freebox has TV, iliadbox does not)
   vmSupport: VmSupport;     // VM support level
   maxVms: number;           // Maximum number of VMs
   maxVmRam: number;         // Maximum VM RAM in GB
@@ -37,6 +38,7 @@ export interface ModelBaseCapabilities {
   model: FreeboxModel;
   wifi6ghz: boolean;
   wifi7: boolean;
+  tvSupport: boolean;
   vmSupport: VmSupport;
   maxVms: number;
   maxVmRam: number;
@@ -58,6 +60,7 @@ export const MODEL_CAPABILITIES: Record<FreeboxModel, ModelBaseCapabilities> = {
     model: 'ultra',
     wifi6ghz: true,           // WiFi 7 tri-band (2.4GHz + 2x5GHz + 6GHz)
     wifi7: true,
+    tvSupport: true,
     vmSupport: 'full',
     maxVms: 10,
     maxVmRam: 16,
@@ -73,6 +76,7 @@ export const MODEL_CAPABILITIES: Record<FreeboxModel, ModelBaseCapabilities> = {
     model: 'delta',
     wifi6ghz: true,           // WiFi 6E tri-band (2.4GHz + 5GHz + 6GHz) since 2022
     wifi7: false,
+    tvSupport: true,
     vmSupport: 'limited',
     maxVms: 3,
     maxVmRam: 16,             // With RAM extension
@@ -88,6 +92,7 @@ export const MODEL_CAPABILITIES: Record<FreeboxModel, ModelBaseCapabilities> = {
     model: 'pop',
     wifi6ghz: false,          // WiFi 7 BI-BAND only (2.4GHz 2x2 + 5GHz 2x2, NO 6GHz!)
     wifi7: true,
+    tvSupport: true,
     vmSupport: 'none',
     maxVms: 0,
     maxVmRam: 0,
@@ -103,6 +108,7 @@ export const MODEL_CAPABILITIES: Record<FreeboxModel, ModelBaseCapabilities> = {
     model: 'iliadbox',
     wifi6ghz: false,          // WiFi 6 BI-BAND (2.4GHz + 5GHz, no 6GHz)
     wifi7: false,
+    tvSupport: false,         // iliadbox in Italy does not include Freebox TV
     vmSupport: 'none',
     maxVms: 0,
     maxVmRam: 0,
@@ -118,6 +124,7 @@ export const MODEL_CAPABILITIES: Record<FreeboxModel, ModelBaseCapabilities> = {
     model: 'revolution',
     wifi6ghz: false,          // WiFi 5 (802.11ac)
     wifi7: false,
+    tvSupport: true,
     vmSupport: 'none',
     maxVms: 0,
     maxVmRam: 0,
@@ -133,6 +140,7 @@ export const MODEL_CAPABILITIES: Record<FreeboxModel, ModelBaseCapabilities> = {
     model: 'unknown',
     wifi6ghz: false,
     wifi7: false,
+    tvSupport: true,
     vmSupport: 'none',
     maxVms: 0,
     maxVmRam: 0,

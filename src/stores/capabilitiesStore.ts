@@ -18,6 +18,7 @@ export interface FreeboxCapabilities {
   boxFlavor: BoxFlavor;
   wifi6ghz: boolean;
   wifi7: boolean;
+  tvSupport?: boolean;
   vmSupport: VmSupport;
   maxVms: number;
   maxVmRam: number;
@@ -41,6 +42,7 @@ interface CapabilitiesState {
   clearCapabilities: () => void;
 
   // Helper getters
+  supportsTv: () => boolean;
   supportsVm: () => boolean;
   hasFullVmSupport: () => boolean;
   hasLimitedVmSupport: () => boolean;
@@ -101,6 +103,12 @@ export const useCapabilitiesStore = create<CapabilitiesState>()(
       },
 
       // Helper getters
+      supportsTv: () => {
+        const caps = get().capabilities;
+        if (!caps) return true;
+        return caps.tvSupport !== false && caps.model !== 'iliadbox';
+      },
+
       supportsVm: () => {
         const caps = get().capabilities;
         return caps?.vmSupport !== 'none';

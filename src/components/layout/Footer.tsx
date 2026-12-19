@@ -53,9 +53,13 @@ export const Footer: React.FC<FooterProps> = ({
       if (tab.id === 'vms' && capabilities?.vmSupport === 'none') {
         return false;
       }
+      // Hide TV tab if we know the model doesn't support TV (e.g. iliadbox)
+      if (tab.id === 'tv' && (capabilities?.tvSupport === false || capabilities?.model === 'iliadbox')) {
+        return false;
+      }
       return true;
     });
-  }, [capabilities?.vmSupport]);
+  }, [capabilities?.vmSupport, capabilities?.tvSupport, capabilities?.model]);
 
   const handleTabClick = (tabId: PageType) => {
     onPageChange?.(tabId);
