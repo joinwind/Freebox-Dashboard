@@ -404,68 +404,214 @@ const IspNode: React.FC<{ x: number; y: number }> = ({ x, y }) => {
   );
 };
 
-// ──── Layout helpers ────
+// ──── Group node (Ethernet port / Wi-Fi band & SSID) ────
+interface DeviceGroup {
+  id: string;
+  label: string;
+  sublabel?: string;
+  kind: 'ethernet' | 'wifi';
+  devices: Device[];
+  x: number;
+  y: number;
+  color: string;
+  borderClass: string;
+  badgeBgClass: string;
+}
+
+function formatWifiBand(band?: string): string {
+  if (!band) return 'Wi-Fi';
+  const b = band.toLowerCase();
+  if (b.includes('6g')) return 'Wi-Fi 6 GHz';
+  if (b.includes('5g')) return 'Wi-Fi 5 GHz';
+  if (b.includes('2d4') || b.includes('2.4') || b.includes('24')) return 'Wi-Fi 2.4 GHz';
+  return `Wi-Fi ${band}`;
+}
+
+function formatEthSpeed(speed?: number): string {
+  if (!speed || speed <= 0) return '';
+  if (speed >= 1000) {
+    const gbps = speed / 1000;
+    return Number.isInteger(gbps) ? `${gbps} Gbps` : `${gbps.toFixed(1)} Gbps`;
+  }
+  return `${speed} Mbps`;
+}
+
+const GroupNode: React.FC<{ group: DeviceGroup }> = ({ group }) => {
+  const isEth = group.kind === 'ethernet';
+  return (
+    <foreignObject x={group.x - 86} y={group.y - 26} width={172} height={52} className="overflow-visible">
+      <div
+        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#11151d]/95 border ${group.borderClass} shadow-lg backdrop-blur-sm`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${group.badgeBgClass}`}>
+            {isEth ? (
+              <Cable size={14} className="text-emerald-300" />
+            ) : (
+              <Wifi size={14} className="text-blue-300" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-white truncate leading-tight">
+              {group.label}
+            </div>
+            {group.sublabel && (
+              <div className="text-[9px] text-gray-400 truncate leading-tight mt-0.5">
+                {group.sublabel}
+              </div>
+            )}
+          </div>
+        </div>
+        <span
+          className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md shrink-0 ${
+            isEth ? 'bg-emerald-500/20 text-emerald-300' : 'bg-blue-500/20 text-blue-300'
+          }`}
+        >
+          {group.devices.length}
+        </span>
+      </div>
+    </foreignObject>
+  );
+};
+
+// ──── Layout helpers (grouped by Ethernet port speed & Wi-Fi band/SSID) ────
 function computeLayout(
   devices: Device[],
   containerWidth: number,
   containerHeight: number,
 ) {
-  const centerX = containerWidth / 2;
-  const centerY = containerHeight / 2;
+  // Build ordered groups: Ethernet ports first (fastest first), then Wi-Fi (6G -> 5G -> 2.4G)
+  const ethMap = new Map<string, Device[]>();
+  const wifiMap = new Map<string, Device[]>();
 
-  // ISP on the far left
-  const ispX = 60;
+  for (const d of devices) {
+    if (d.connection === 'ethernet') {
+      const speedKey = d.ethSpeed && d.ethSpeed > 0 ? String(d.ethSpeed) : 'unknown';
+      const arr = ethMap.get(speedKey) || [];
+      arr.push(d);
+      ethMap.set(speedKey, arr);
+    } else {
+      const band = formatWifiBand(d.wifiBand);
+      const ssid = d.wifiSsid || '';
+      const key = `${band}||${ssid}`;
+      const arr = wifiMap.get(key) || [];
+      arr.push(d);
+      wifiMap.set(key, arr);
+    }
+  }
+
+  const rawGroups: Omit<DeviceGroup, 'x' | 'y'>[] = [];
+
+  // Sort Ethernet groups descending by speed
+  const sortedEthKeys = [...ethMap.keys()].sort((a, b) => {
+    const na = a === 'unknown' ? -1 : parseInt(a, 10);
+    const nb = b === 'unknown' ? -1 : parseInt(b, 10);
+    return nb - na;
+  });
+  for (const key of sortedEthKeys) {
+    const speedNum = key === 'unknown' ? undefined : parseInt(key, 10);
+    const speedLabel = formatEthSpeed(speedNum);
+    rawGroups.push({
+      id: `eth-${key}`,
+      label: speedLabel ? `Ethernet ${speedLabel}` : 'Ethernet',
+      sublabel: 'LAN',
+      kind: 'ethernet',
+      devices: ethMap.get(key)!,
+      color: '#10b981',
+      borderClass: 'border-emerald-700/60',
+      badgeBgClass: 'bg-emerald-500/15',
+    });
+  }
+
+  // Sort Wi-Fi groups: 6 GHz -> 5 GHz -> 2.4 GHz -> other
+  const bandRank = (label: string) => {
+    if (label.includes('6 GHz')) return 0;
+    if (label.includes('5 GHz')) return 1;
+    if (label.includes('2.4 GHz')) return 2;
+    return 3;
+  };
+  const sortedWifiKeys = [...wifiMap.keys()].sort((a, b) => {
+    const [ba, sa] = a.split('||');
+    const [bb, sb] = b.split('||');
+    const rd = bandRank(ba) - bandRank(bb);
+    return rd !== 0 ? rd : sa.localeCompare(sb);
+  });
+  for (const key of sortedWifiKeys) {
+    const [band, ssid] = key.split('||');
+    rawGroups.push({
+      id: `wifi-${key}`,
+      label: ssid || band,
+      sublabel: ssid ? band : undefined,
+      kind: 'wifi',
+      devices: wifiMap.get(key)!,
+      color: '#3b82f6',
+      borderClass: 'border-blue-700/60',
+      badgeBgClass: 'bg-blue-500/15',
+    });
+  }
+
+  // Compute grid dimensions for each group
+  const maxCols = containerWidth >= 1400 ? 5 : containerWidth >= 1050 ? 4 : 3;
+  const colSpacing = 128;
+  const rowSpacing = 96;
+  const groupGap = 48;
+  const topPadding = 56;
+  const bottomPadding = 72;
+
+  const ispX = 72;
+  const hubX = 225;
+  const groupX = 435;
+  const devicesStartX = 620;
+
+  let totalContentHeight = 0;
+  const groupHeights = rawGroups.map((g) => {
+    const rows = Math.max(1, Math.ceil(g.devices.length / maxCols));
+    return Math.max(76, rows * rowSpacing);
+  });
+
+  if (groupHeights.length > 0) {
+    totalContentHeight =
+      groupHeights.reduce((sum, h) => sum + h, 0) +
+      groupGap * (groupHeights.length - 1);
+  }
+
+  const canvasHeight = Math.max(containerHeight, totalContentHeight + topPadding + bottomPadding);
+  const maxUsedCols = rawGroups.reduce((m, g) => Math.max(m, Math.min(maxCols, g.devices.length)), 1);
+  const canvasWidth = Math.max(containerWidth, devicesStartX + maxUsedCols * colSpacing + 40);
+
+  const centerY = canvasHeight / 2;
   const ispY = centerY;
-
-  // Freebox hub slightly left of center
-  const hubX = centerX * 0.42;
   const hubY = centerY;
 
-  // Separate devices by connection type
-  const wifiDevices = devices.filter(d => d.connection === 'wifi');
-  const ethernetDevices = devices.filter(d => d.connection === 'ethernet');
+  const groups: DeviceGroup[] = [];
+  const devicePositions: { device: Device; x: number; y: number; group: DeviceGroup }[] = [];
 
-  // Place devices in an arc on the right side
-  const devicePositions: { device: Device; x: number; y: number }[] = [];
+  let cursorY = (canvasHeight - totalContentHeight) / 2;
+  rawGroups.forEach((rg, gi) => {
+    const gh = groupHeights[gi];
+    const gy = cursorY + gh / 2;
+    const group: DeviceGroup = { ...rg, x: groupX, y: gy };
+    groups.push(group);
 
-  const rightZoneStart = centerX * 0.75;
-  const rightZoneEnd = containerWidth - 80;
-  const usableHeight = containerHeight - 120;
+    const rows = Math.max(1, Math.ceil(rg.devices.length / maxCols));
+    const gridHeight = (rows - 1) * rowSpacing;
+    const firstRowY = gy - gridHeight / 2;
 
-  // Ethernet devices: closer to hub, stacked vertically
-  const ethStartX = rightZoneStart;
-  const ethSpacingY = Math.min(110, usableHeight / Math.max(ethernetDevices.length, 1));
-  const ethStartY = centerY - ((ethernetDevices.length - 1) * ethSpacingY) / 2;
-  ethernetDevices.forEach((device, i) => {
-    devicePositions.push({
-      device,
-      x: ethStartX + (i % 2) * 60,
-      y: ethStartY + i * ethSpacingY,
+    rg.devices.forEach((device, idx) => {
+      const col = idx % maxCols;
+      const row = Math.floor(idx / maxCols);
+      devicePositions.push({
+        device,
+        group,
+        x: devicesStartX + col * colSpacing,
+        y: firstRowY + row * rowSpacing,
+      });
     });
+
+    cursorY += gh + groupGap;
   });
 
-  // Wifi devices: spread in an arc further right
-  const wifiRadius = Math.min(
-    (rightZoneEnd - rightZoneStart) * 0.7,
-    usableHeight * 0.42,
-  );
-  const arcCenter = { x: rightZoneStart + 30, y: centerY };
-  const totalWifi = wifiDevices.length;
-  const arcSpan = Math.min(Math.PI * 0.85, totalWifi * 0.35);
-  const arcStart = -arcSpan / 2;
-
-  wifiDevices.forEach((device, i) => {
-    const angle = totalWifi === 1
-      ? 0
-      : arcStart + (i / (totalWifi - 1)) * arcSpan;
-    devicePositions.push({
-      device,
-      x: arcCenter.x + Math.cos(angle) * wifiRadius,
-      y: arcCenter.y + Math.sin(angle) * wifiRadius,
-    });
-  });
-
-  return { ispX, ispY, hubX, hubY, devicePositions };
+  return { ispX, ispY, hubX, hubY, groups, devicePositions, canvasWidth, canvasHeight };
 }
 
 // ──── Main page ────
@@ -578,7 +724,7 @@ export const NetworkPage: React.FC<NetworkPageProps> = ({ onBack }) => {
     return devices;
   }, [devices, filter]);
 
-  const { ispX, ispY, hubX, hubY, devicePositions } = useMemo(
+  const { ispX, ispY, hubX, hubY, groups, devicePositions, canvasWidth, canvasHeight } = useMemo(
     () => computeLayout(filteredDevices, dimensions.width, dimensions.height),
     [filteredDevices, dimensions],
   );
@@ -658,9 +804,9 @@ export const NetworkPage: React.FC<NetworkPageProps> = ({ onBack }) => {
       >
         <svg
           ref={svgRef}
-          width={dimensions.width}
-          height={dimensions.height}
-          viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
+          width={canvasWidth}
+          height={canvasHeight}
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
           className="w-full h-full"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
@@ -686,12 +832,24 @@ export const NetworkPage: React.FC<NetworkPageProps> = ({ onBack }) => {
             index={9999}
           />
 
-          {/* Freebox → Device flow lines */}
-          {devicePositions.map(({ device, x, y }, i) => (
+          {/* Freebox → Group flow lines (Ethernet ports & Wi-Fi SSIDs/bands) */}
+          {groups.map((group, i) => (
+            <FlowLine
+              key={`link-${group.id}`}
+              x1={hubX + 42} y1={hubY}
+              x2={group.x - 86} y2={group.y}
+              isWifi={group.kind === 'wifi'}
+              active={group.devices.some(d => d.active)}
+              index={1000 + i}
+            />
+          ))}
+
+          {/* Group → Device flow lines */}
+          {devicePositions.map(({ device, group, x, y }, i) => (
             <FlowLine
               key={device.id}
-              x1={hubX} y1={hubY}
-              x2={x} y2={y}
+              x1={group.x + 86} y1={group.y}
+              x2={x - 24} y2={y}
               isWifi={device.connection === 'wifi'}
               active={device.active}
               index={i}
@@ -709,6 +867,11 @@ export const NetworkPage: React.FC<NetworkPageProps> = ({ onBack }) => {
             model={capabilities?.model || 'unknown'}
             connectionStatus={status}
           />
+
+          {/* Group hub nodes */}
+          {groups.map((group) => (
+            <GroupNode key={group.id} group={group} />
+          ))}
 
           {/* Device nodes */}
           {devicePositions.map(({ device, x, y }) => (

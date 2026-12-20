@@ -83,7 +83,13 @@ export const useLanStore = create<LanState>((set, get) => ({
             active: host.active && host.reachable,
             mac,
             ip: ipv4?.addr,
-            vendor: host.vendor_name
+            vendor: host.vendor_name,
+            wifiSsid: host.access_point?.wifi_information?.ssid,
+            wifiBand: host.access_point?.wifi_information?.band,
+            wifiSignal: host.access_point?.wifi_information?.signal,
+            ethSpeed: host.access_point?.ethernet_information?.speed,
+            ethMaxSpeed: host.access_point?.ethernet_information?.max_port_speed,
+            accessPointType: host.access_point?.type,
           };
         });
 

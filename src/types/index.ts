@@ -19,6 +19,13 @@ export interface Device {
   mac?: string;
   ip?: string;
   vendor?: string;
+  // Network topology grouping metadata (from access_point)
+  wifiSsid?: string;
+  wifiBand?: string;
+  wifiSignal?: number;
+  ethSpeed?: number;
+  ethMaxSpeed?: number;
+  accessPointType?: 'gateway' | 'repeater';
 }
 
 export interface WifiNetwork {
