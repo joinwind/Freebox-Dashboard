@@ -8,7 +8,8 @@ import {config, API_ENDPOINTS} from '../config.js';
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 interface TokenData {
-    appToken: string;
+    appToken?: string | null;
+    baseUrl?: string;
     trackId?: number;
     status?: string;
 }
@@ -48,8 +49,10 @@ class FreeboxApiService {
     }
 
     // Set the base URL (for switching between mafreebox.freebox.fr and local IP)
+    // Persisted alongside app_token so it survives restarts
     setBaseUrl(url: string) {
         this.baseUrl = url;
+        this.persistState();
     }
 
     // Get current base URL
@@ -68,15 +71,38 @@ class FreeboxApiService {
         return path.join(process.cwd(), tokenFile);
     }
 
-    // Load app_token from file
+    // Persist app_token and baseUrl to disk
+    private persistState() {
+        const tokenPath = this.getTokenPath();
+        const tokenDir = path.dirname(tokenPath);
+        if (!fs.existsSync(tokenDir)) {
+            fs.mkdirSync(tokenDir, {recursive: true});
+        }
+        const payload: TokenData = {};
+        if (this.appToken) {
+            payload.appToken = this.appToken;
+        }
+        if (this.baseUrl) {
+            payload.baseUrl = this.baseUrl;
+        }
+        fs.writeFileSync(tokenPath, JSON.stringify(payload, null, 2), 'utf-8');
+    }
+
+    // Load app_token and saved baseUrl from file
     private loadToken() {
         const tokenPath = this.getTokenPath();
         console.log(`[FreeboxAPI] Token file path: ${tokenPath}`);
         if (fs.existsSync(tokenPath)) {
             try {
                 const data = JSON.parse(fs.readFileSync(tokenPath, 'utf-8')) as TokenData;
-                this.appToken = data.appToken;
-                console.log('[FreeboxAPI] Loaded app_token from file');
+                if (data.appToken) {
+                    this.appToken = data.appToken;
+                    console.log('[FreeboxAPI] Loaded app_token from file');
+                }
+                if (data.baseUrl) {
+                    this.baseUrl = data.baseUrl;
+                    console.log(`[FreeboxAPI] Loaded baseUrl from file: ${this.baseUrl}`);
+                }
             } catch {
                 console.log('[FreeboxAPI] Failed to load token file');
             }
@@ -85,17 +111,11 @@ class FreeboxApiService {
         }
     }
 
-    // Save app_token to file
+    // Save app_token to file (preserving baseUrl)
     private saveToken(appToken: string) {
-        const tokenPath = this.getTokenPath();
-        // Ensure directory exists (for Docker volumes)
-        const tokenDir = path.dirname(tokenPath);
-        if (!fs.existsSync(tokenDir)) {
-            fs.mkdirSync(tokenDir, {recursive: true});
-        }
-        fs.writeFileSync(tokenPath, JSON.stringify({appToken}, null, 2), 'utf-8');
         this.appToken = appToken;
-        console.log(`[FreeboxAPI] Saved app_token to ${tokenPath}`);
+        this.persistState();
+        console.log(`[FreeboxAPI] Saved app_token to ${this.getTokenPath()}`);
     }
 
     // Reset/delete app_token (for re-registration when token is invalid)
